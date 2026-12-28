@@ -23,8 +23,8 @@ Use pnpm from the repository root. The lockfile and `pnpm-workspace.yaml` define
 
 Press F5 to build both runtime bundles and open `test-workspace/`. The automated desktop runner copies that fixture to a temporary folder before tests, so mutation checks do not change tracked files.
 
-CI runs quality checks on Linux, Windows, and macOS. It also runs VS Code 1.134, Stable, and Insiders desktop hosts, a browser/virtual host, and a clean-profile VSIX smoke test.
+CI runs quality checks on Linux, Windows, and macOS. It also runs VS Code 1.90, Stable, and Insiders desktop hosts, a browser/virtual host, and a clean-profile VSIX smoke test.
 
 The repository does not contain real credentials. Keep every fixture synthetic and never print dotenv contents while debugging.
 
-The runtime has no npm dependencies. See [dependencies.md](dependencies.md) for the locked build-tool inventory, license review, install-script allowlist, and update policy.
+The runtime has no npm dependencies. See [dependencies.md](dependencies.md) for the previous license and dependency review.

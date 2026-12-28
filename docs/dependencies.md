@@ -1,10 +1,12 @@
 # Dependencies and supply chain
 
-Reviewed: 2026-09-03
+The current API minimum is VS Code 1.90.0. See `package.json` and `pnpm-lock.yaml` for the current tools.
 
 Env Roll Call has no runtime npm dependencies. The Node and browser bundles contain the extension code only and leave the built-in `vscode` module external. The extension does not need a parser package, network client, telemetry SDK, native module, shell helper, or secret store at runtime.
 
-## Direct development dependencies
+## Historical inventory from 2026-09-03
+
+The versions and audit results below describe that review only.
 
 | Package | Locked version | License | Purpose |
 | --- | --- | --- | --- |
@@ -24,7 +26,7 @@ Env Roll Call has no runtime npm dependencies. The Node and browser bundles cont
 
 The complete locked development tree is predominantly MIT and also contains permissive or dual-licensed packages under Apache-2.0, BSD, ISC, 0BSD, BlueOak, Artistic-2.0, CC0, Python-2.0, WTFPL, and compatible multi-license expressions. `@vscode/vsce-sign` and its platform binary declare Microsoft VSCE-SIGN terms in `LICENSE.txt`; they are transitive build-only tooling used with VS Code packaging and are not included in the extension.
 
-## Controls
+### Controls at the time of review
 
 - `packageManager` fixes pnpm 12.1.0 and CI installs with `--frozen-lockfile`.
 - `pnpm-lock.yaml` records exact resolved versions and registry integrity hashes.

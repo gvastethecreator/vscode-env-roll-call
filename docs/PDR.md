@@ -4,7 +4,7 @@ Repo: `https://github.com/gvastethecreator/vscode-env-roll-call`
 Remote: public (`gvastethecreator/vscode-env-roll-call`)
 
 ## Status
-Release candidate complete · Priority P0
+0.1.3 on Marketplace and Open VSX · Priority P0
 
 ## Product summary
 
