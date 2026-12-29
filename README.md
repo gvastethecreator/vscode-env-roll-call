@@ -5,6 +5,8 @@
 
 **Catch dotenv mistakes before they break your app.**
 
+[Try the interactive demo](https://env-roll-call.gvaste.dev/)
+
 <p align="center">
   <a href="https://github.com/gvastethecreator/vscode-env-roll-call/releases"><img alt="Release" src="https://shieldcn.dev/github/gvastethecreator/vscode-env-roll-call/release.png?size=xs&color=111111" /></a>
   <a href="https://github.com/gvastethecreator/vscode-env-roll-call/releases/latest"><img alt="Download VSIX" src="https://shieldcn.dev/badge/download-vsix-abcde3.png?size=xs&logo=ri%3ATbBrandVscode&color=111111" /></a>
