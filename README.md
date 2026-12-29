@@ -16,7 +16,7 @@
 
 Validate `.env*` files and compare related environment files without exposing secret values.
 
-<img src="media/preview.png" alt="Env Roll Call diagnostics for an example dotenv file in VS Code" width="100%" />
+<img src="media/preview.png" alt="Env Roll Call offering a Quick Fix for a missing key in a sample environment" width="100%" />
 
 ## Highlights
 
@@ -34,6 +34,8 @@ Install **Env Roll Call** from the VS Code Marketplace, or install the `.vsix` p
 2. In VS Code, run **Extensions: Install from VSIX...** from the Command Palette and choose the file, or run `code --install-extension env-roll-call.vsix` from a terminal.
 
 ## Use
+
+To add a name to an environment, open the example and use **Quick Fix** on the missing key. Choose the target file and confirm the name. Only an empty entry is inserted. The full **Add Missing Keys to Environment** command still lets you review all missing names at once.
 
 Open a dotenv file to see diagnostics. Run **Env Roll Call: Compare with Example** to compare key names or **Env Roll Call: Add Missing Keys to Example** to add empty placeholders.
 

@@ -17,27 +17,24 @@ export class EnvCodeActionProvider implements vscode.CodeActionProvider {
   ): vscode.CodeAction[] {
     const settings = readSettings(document.uri);
     const actions: vscode.CodeAction[] = [];
-    // In the example file these diagnostics sit at the file start, so the range holds no key.
-    if (document.uri.path.endsWith(`/${settings.exampleFile}`)) {
-      return actions;
-    }
+    // Only the source side has a range that identifies a specific key.
+    const example = document.uri.path.endsWith(`/${settings.exampleFile}`);
+    const code = example ? DIAGNOSTIC_CODES.missingFromEnvironment : DIAGNOSTIC_CODES.missingFromExample;
     for (const diagnostic of context.diagnostics) {
-      if (String(diagnostic.code) !== DIAGNOSTIC_CODES.missingFromExample) {
+      if (diagnostic.source !== "Env Roll Call" || String(diagnostic.code) !== code) {
         continue;
       }
       const key = document.getText(diagnostic.range);
       if (!isEnvKey(key)) {
         continue;
       }
-      const action = new vscode.CodeAction(
-        `Add "${key}" to ${settings.exampleFile}`,
-        vscode.CodeActionKind.QuickFix,
-      );
+      const title = example ? `Add "${key}" to an environment…` : `Add "${key}" to ${settings.exampleFile}`;
+      const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
       action.diagnostics = [diagnostic];
       action.isPreferred = true;
       action.command = {
-        command: COMMANDS.addMissingKeysToExample,
-        title: `Add "${key}" to ${settings.exampleFile}`,
+        command: example ? COMMANDS.addMissingKeysToEnvironment : COMMANDS.addMissingKeysToExample,
+        title,
         arguments: [document.uri, [key]],
       };
       actions.push(action);

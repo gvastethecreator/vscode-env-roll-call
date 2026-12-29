@@ -81,7 +81,7 @@ export class EnvCommandHandlers {
       ),
       vscode.commands.registerCommand(COMMANDS.resetSettings, () => resetSettings()),
       vscode.commands.registerCommand(COMMANDS.setDefaults, () => setDefaultSettings()),
-      vscode.commands.registerCommand(COMMANDS.addMissingKeysToEnvironment, (uri?: unknown) => this.addMissingKeysToEnvironment(uri)),
+      vscode.commands.registerCommand(COMMANDS.addMissingKeysToEnvironment, (uri?: unknown, keys?: unknown) => this.addMissingKeysToEnvironment(uri, keys)),
     );
   }
 
@@ -182,10 +182,14 @@ export class EnvCommandHandlers {
         : compareEnvDocuments(active, other);
       const missingExample = comparison.missingFromExample.length;
       const missingEnvironment = comparison.missingFromEnvironment.length;
-      void vscode.window.showInformationMessage(
-        `${missingExample} ${plural(missingExample, "key")} missing from ${settings.exampleFile}; `
-        + `${missingEnvironment} ${plural(missingEnvironment, "key")} missing from the environment file.`,
-      );
+      if (!missingExample && !missingEnvironment) {
+        void vscode.window.showInformationMessage("Both files list the same keys.");
+        return;
+      }
+      const gaps = [];
+      if (missingExample) gaps.push(`${missingExample} ${plural(missingExample, "key")} missing from ${settings.exampleFile}`);
+      if (missingEnvironment) gaps.push(`${missingEnvironment} ${plural(missingEnvironment, "key")} missing from the environment`);
+      void vscode.window.showInformationMessage(gaps.join(" · ") + ". Use Quick Fix on a key in its source file.");
     } catch (error) {
       if (error instanceof EnvFileLimitError) {
         void vscode.window.showErrorMessage("A related dotenv file exceeds the 2 MiB analysis limit.");
@@ -277,7 +281,7 @@ export class EnvCommandHandlers {
     return true;
   }
 
-  async addMissingKeysToEnvironment(argument?: unknown): Promise<void> {
+  async addMissingKeysToEnvironment(argument?: unknown, requested?: unknown): Promise<void> {
     const document = await this.requireDocument(argument);
     if (!document) return;
     try {
@@ -325,13 +329,18 @@ export class EnvCommandHandlers {
       }
       const sourceSnapshot = await readTextSnapshot(source, MAX_ENV_FILE_BYTES);
       const targetSnapshot = create ? undefined : await readTextSnapshot(target, MAX_ENV_FILE_BYTES);
-      const missing = compareEnvDocuments(parseEnv(targetSnapshot?.text ?? ""), parseEnv(sourceSnapshot.text)).missingFromEnvironment;
+      const requestedKeys = this.requestedKeys(requested);
+      const names = requestedKeys && new Set(requestedKeys);
+      const missing = compareEnvDocuments(parseEnv(targetSnapshot?.text ?? ""), parseEnv(sourceSnapshot.text))
+        .missingFromEnvironment.filter(({ key }) => !names || names.has(key));
       if (!missing.length) {
-        void vscode.window.showInformationMessage("The environment already contains every key from the example.");
+        void vscode.window.showInformationMessage(names
+          ? "No selected keys are missing. Check the latest comparison."
+          : "The environment already contains every key from the example.");
         return;
       }
       const selected = await vscode.window.showQuickPick(missing.map(({ key }) => ({ label: key, picked: true })), {
-        title: `Add Empty Keys to ${uriBasename(target)}`, placeHolder: "Choose key names; values will be empty", canPickMany: true,
+        title: `Add Empty Keys to ${uriBasename(target)}`, placeHolder: "Choose names to add with empty values", canPickMany: true,
       });
       if (!selected?.length) return;
       if (!await this.applyInsertion(target, targetSnapshot, sourceSnapshot, selected.map((item) => item.label), create)) return;

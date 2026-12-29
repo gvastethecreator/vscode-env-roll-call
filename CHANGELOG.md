@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Review and add a single missing name from the example with Quick Fix.
+
 ## [0.1.3] - 2026-12-25
 
 - Renamed the extension from ENV Lens (`env-lens`) to Env Roll Call (`env-roll-call`).
