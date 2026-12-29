@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { COMMANDS } from "../commands.ts";
 import { compareEnvDocuments } from "../core/compare.ts";
 import { problemMessage } from "../core/messages.ts";
 import type {
@@ -93,7 +94,31 @@ function deduplicateAndSort(diagnostics: readonly vscode.Diagnostic[]): readonly
     }));
 }
 
-export class DiagnosticsController implements vscode.Disposable {
+export class DiagnosticsController implements vscode.Disposable, vscode.CodeLensProvider {
+  private readonly changes = new vscode.EventEmitter<void>();
+  readonly onDidChangeCodeLenses = this.changes.event;
+  private readonly missing = new Map<string, string>();
+
+  provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
+    const summary = this.missing.get(document.uri.toString());
+    if (!summary) return [];
+    return [new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), {
+      title: summary + "   Add missing keys…",
+      tooltip: "Choose names to add without copying values",
+      command: COMMANDS.addMissingKeysToEnvironment,
+      arguments: [document.uri],
+    })];
+  }
+
+  private updateSummary(key: string, names: readonly string[] = []): void {
+    const shown = names.slice(0, 3).join(", ");
+    const summary = names.length ? `${names.length} missing: ${shown.slice(0, 70)}${names.length > 3 || shown.length > 70 ? "…" : ""}` : undefined;
+    if (summary === this.missing.get(key)) return;
+    if (summary) this.missing.set(key, summary);
+    else this.missing.delete(key);
+    this.changes.fire();
+  }
+
   private readonly collection = vscode.languages.createDiagnosticCollection("env-roll-call");
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly runs = new Map<string, vscode.CancellationTokenSource>();
@@ -106,6 +131,7 @@ export class DiagnosticsController implements vscode.Disposable {
   ) {
     this.disposables.push(
       this.collection,
+      this.changes,
       vscode.workspace.onDidOpenTextDocument((document) => this.schedule(document)),
       vscode.workspace.onDidChangeTextDocument(({ document }) => this.schedule(document)),
       vscode.workspace.onDidCloseTextDocument((document) => this.close(document)),
@@ -167,6 +193,7 @@ export class DiagnosticsController implements vscode.Disposable {
     this.runs.get(key)?.dispose();
     this.runs.delete(key);
     this.cache.delete(document.uri);
+    this.updateSummary(key);
     this.collection.delete(document.uri);
   }
 
@@ -191,6 +218,7 @@ export class DiagnosticsController implements vscode.Disposable {
   private async driftDiagnostics(
     document: vscode.TextDocument,
     parsed: ParsedEnvDocument,
+    missing: string[],
     token: vscode.CancellationToken,
   ): Promise<readonly vscode.Diagnostic[]> {
     const settings = readSettings(document.uri);
@@ -226,6 +254,7 @@ export class DiagnosticsController implements vscode.Disposable {
       ));
     }
     for (const difference of comparison.missingFromEnvironment) {
+      if (!activeIsExample) missing.push(difference.key);
       diagnostics.push(createDiagnostic(
         activeIsExample ? sourceRange(document, difference.range) : startRange(document),
         `Key "${difference.key}" is missing from the selected environment file.`,
@@ -254,10 +283,12 @@ export class DiagnosticsController implements vscode.Disposable {
       const settings = readSettings(document.uri);
       if (!settings.validationEnabled || !isDotenvDocument(document)) {
         this.collection.delete(document.uri);
+        this.updateSummary(key);
         return Object.freeze([]);
       }
 
       const diagnostics: vscode.Diagnostic[] = [];
+      const missing: string[] = [];
       if (!settings.exampleFileIsValid) {
         diagnostics.push(createDiagnostic(
           startRange(document),
@@ -284,7 +315,7 @@ export class DiagnosticsController implements vscode.Disposable {
         ));
         if (settings.exampleDrift && settings.exampleFileIsValid) {
           try {
-            diagnostics.push(...await this.driftDiagnostics(document, parsed, run.token));
+            diagnostics.push(...await this.driftDiagnostics(document, parsed, missing, run.token));
           } catch (error) {
             if (error instanceof EnvFileLimitError) {
               diagnostics.push(createDiagnostic(
@@ -316,6 +347,7 @@ export class DiagnosticsController implements vscode.Disposable {
       }
       const result = deduplicateAndSort(diagnostics);
       this.collection.set(document.uri, result);
+      this.updateSummary(key, missing);
       return result;
     } catch {
       if (!run.token.isCancellationRequested && this.runs.get(key) === run) {
@@ -326,6 +358,7 @@ export class DiagnosticsController implements vscode.Disposable {
           DIAGNOSTIC_CODES.validationFailed,
         );
         this.collection.set(document.uri, [diagnostic]);
+        this.updateSummary(key);
         this.logger.error("document.validation.failed");
         return Object.freeze([diagnostic]);
       }
@@ -353,6 +386,7 @@ export class DiagnosticsController implements vscode.Disposable {
     for (const disposable of this.disposables) {
       disposable.dispose();
     }
+    this.missing.clear();
     this.timers.clear();
     this.runs.clear();
   }

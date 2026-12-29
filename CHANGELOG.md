@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Choose Add missing keys above an environment file to pick the names to add with empty values. The summary shows names only.
+- Updated the extension icon to match the Color My Workspaces palette.
+
 - Review and add a single missing name from the example with Quick Fix.
 
 ## [0.1.3] - 2026-12-25

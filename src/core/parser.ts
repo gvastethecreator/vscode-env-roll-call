@@ -19,35 +19,7 @@ function freezeRange(start: number, end: number): SourceRange {
   return Object.freeze({ start, end });
 }
 
-function sourceLines(source: string, startOffset: number): readonly SourceLine[] {
-  const lines: SourceLine[] = [];
-  const newline = /\r\n|\n|\r/g;
-  newline.lastIndex = startOffset;
-  let start = startOffset;
-  let match: RegExpExecArray | null;
-  while ((match = newline.exec(source)) !== null) {
-    lines.push(Object.freeze({ start, end: match.index, text: source.slice(start, match.index) }));
-    start = match.index + match[0].length;
-  }
-  if (start < source.length || source.length === startOffset) {
-    lines.push(Object.freeze({ start, end: source.length, text: source.slice(start) }));
-  }
-  return Object.freeze(lines);
-}
-
-function detectEol(source: string): EnvEol {
-  const endings = new Set<string>();
-  for (const match of source.matchAll(/\r\n|\n|\r/g)) {
-    endings.add(match[0]);
-  }
-  if (endings.size === 0 || (endings.size === 1 && endings.has("\n"))) {
-    return "\n";
-  }
-  if (endings.size === 1 && endings.has("\r\n")) {
-    return "\r\n";
-  }
-  return "mixed";
-}
+const NO_REFERENCES: readonly EnvReference[] = Object.freeze([]);
 
 function skipWhitespace(text: string, start: number): number {
   let offset = start;
@@ -66,6 +38,7 @@ function trimWhitespaceEnd(text: string, start: number, end: number): number {
 }
 
 function scanReferences(text: string, start: number, end: number, sourceStart: number): readonly EnvReference[] {
+  if (!text.includes("$", start)) return NO_REFERENCES;
   const references: EnvReference[] = [];
   for (let offset = start; offset < end; offset += 1) {
     if (text[offset] === "\\") {
@@ -170,7 +143,7 @@ function parseLine(
   const valueStart = skipWhitespace(text, equals + 1);
   let valueEnd = text.length;
   let quote: EnvQuote = "none";
-  let references: readonly EnvReference[] = Object.freeze([]);
+  let references = NO_REFERENCES;
   let commentStart: number | undefined;
 
   if (text[valueStart] === "'" || text[valueStart] === '"') {
@@ -267,8 +240,21 @@ export function parseEnv(source: string): ParsedEnvDocument {
   const entries: EnvEntry[] = [];
   const comments: SourceRange[] = [];
   const errors: EnvParseProblem[] = [];
-  for (const line of sourceLines(source, hasBom ? 1 : 0)) {
-    parseLine(source, line, entries, comments, errors);
+  // Parse each line once, tracking its ending without keeping a second copy of all lines.
+  let start = hasBom ? 1 : 0;
+  let ending: EnvEol | undefined;
+  const newline = /\r\n|\n|\r/g;
+  newline.lastIndex = start;
+  let match: RegExpExecArray | null;
+  while ((match = newline.exec(source)) !== null) {
+    const end = match.index;
+    parseLine(source, { start, end, text: source.slice(start, end) }, entries, comments, errors);
+    const eol = match[0];
+    ending = eol === "\r" || (ending && ending !== eol) ? "mixed" : eol === "\r\n" ? "\r\n" : "\n";
+    start = newline.lastIndex;
+  }
+  if (start < source.length) {
+    parseLine(source, { start, end: source.length, text: source.slice(start) }, entries, comments, errors);
   }
   analyzeEntries(entries, errors);
   errors.sort((left, right) => left.range.start - right.range.start || left.code.localeCompare(right.code));
@@ -277,7 +263,7 @@ export function parseEnv(source: string): ParsedEnvDocument {
     entries: Object.freeze(entries),
     comments: Object.freeze(comments),
     errors: Object.freeze(errors),
-    eol: detectEol(source),
+    eol: ending ?? "\n",
     hasBom,
   });
 }

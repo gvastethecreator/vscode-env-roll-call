@@ -153,6 +153,11 @@ async function run() {
   assert.ok(codes.includes("env-roll-call/duplicate-key"));
   assert.ok(codes.includes("env-roll-call/malformed-assignment"));
   assert.ok(codes.includes("env-roll-call/missing-from-environment"));
+  const lenses = await vscode.commands.executeCommand("vscode.executeCodeLensProvider", environment.uri);
+  const add = lenses.find(lens => lens.command?.command === "envRollCall.addMissingKeysToEnvironment");
+  assert.equal(add.range.start.line, 0);
+  assert.match(add.command.title, /missing: /);
+  assert.equal(add.command.title.includes("synthetic-local-value"), false);
   assert.equal(new Set(diagnostics.map((diagnostic) => (
     `${diagnosticCode(diagnostic)}:${diagnostic.range.start.line}:${diagnostic.range.start.character}:${diagnostic.message}`
   ))).size, diagnostics.length, "Diagnostics must not contain duplicates.");

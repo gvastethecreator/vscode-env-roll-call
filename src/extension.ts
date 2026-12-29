@@ -24,6 +24,7 @@ export function activate(context: vscode.ExtensionContext): void {
     cache,
     families,
     diagnostics,
+    vscode.languages.registerCodeLensProvider(DOTENV_SELECTOR, diagnostics),
     vscode.languages.registerDocumentSymbolProvider(
       DOTENV_SELECTOR,
       new EnvDocumentSymbolProvider(cache),

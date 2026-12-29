@@ -35,6 +35,8 @@ Install **Env Roll Call** from the VS Code Marketplace, or install the `.vsix` p
 
 ## Use
 
+Choose **Add missing keys** above an environment file to pick the names to add with empty values. The summary shows names only.
+
 To add a name to an environment, open the example and use **Quick Fix** on the missing key. Choose the target file and confirm the name. Only an empty entry is inserted. The full **Add Missing Keys to Environment** command still lets you review all missing names at once.
 
 Open a dotenv file to see diagnostics. Run **Env Roll Call: Compare with Example** to compare key names or **Env Roll Call: Add Missing Keys to Example** to add empty placeholders.

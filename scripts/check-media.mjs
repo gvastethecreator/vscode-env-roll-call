@@ -4,11 +4,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
+const clear = { r: 0, g: 0, b: 0, alpha: 0 };
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const media = path.join(root, "media");
-const source = path.join(media, "source", "env-roll-call-approved.png");
-const expected512 = await sharp(source).ensureAlpha().resize(512, 512, { fit: "contain" }).png().toBuffer();
-const expected256 = await sharp(source).ensureAlpha().resize(256, 256, { fit: "contain" }).png().toBuffer();
+const source = path.join(media, "source", "env-roll-call-palette.png");
+const expected512 = await sharp(source).ensureAlpha()
+  .trim({ background: clear, threshold: 4 })
+  .resize(496, 496, { fit: "contain", background: clear })
+  .extend({ top: 8, bottom: 8, left: 8, right: 8, background: clear })
+  .png().toBuffer();
+const expected256 = await sharp(source).ensureAlpha()
+  .trim({ background: clear, threshold: 4 })
+  .resize(248, 248, { fit: "contain", background: clear })
+  .extend({ top: 4, bottom: 4, left: 4, right: 4, background: clear })
+  .png().toBuffer();
 assert.deepEqual(await readFile(path.join(media, "icon-512.png")), expected512, "media/icon-512.png is stale.");
 assert.deepEqual(await readFile(path.join(media, "icon.png")), expected256, "media/icon.png is not a direct render of the approved raster source.");
 

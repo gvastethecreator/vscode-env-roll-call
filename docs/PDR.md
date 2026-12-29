@@ -271,6 +271,12 @@ Before publication, verify naming collisions in Marketplace and Open VSX.
 
 Implementation, tests, security review, Marketplace assets, README, CHANGELOG, LICENSE, privacy section, CI, VSIX smoke test and Open VSX compatibility review are all complete.
 
+## Editor and website
+
+Use the validated comparison to show a short list of missing names above an environment file. The CodeLens opens the existing selection and confirmation flow. Never include values. Detect line endings while parsing to avoid retaining intermediate source lines.
+
+The English and Spanish website includes a self-contained demo, a saved language choice and a localized share image. The web demo and extension share the same icon in the Color My Workspaces palette.
+
 ## Accepted PR implementation
 
 Add Missing Keys to Environment uses the chosen example and environment snapshots. From an example, it asks for the target environment or an explicitly named new dotenv file beside it. From an environment, the active file is the target. The user chooses the missing key names. Each inserted entry is KEY= with no value copied. Existing entries and comments stay intact. Creation remains inside the workspace and refuses collisions. Source and target are checked again after prompts, including dirty editor buffers.
