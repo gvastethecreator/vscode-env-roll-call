@@ -4,8 +4,6 @@ Extension id: `gvastethecreator.env-roll-call`.
 
 Publishing is a separate, controlled action. Do not publish until the release artifact passes every gate and the product owner explicitly approves the registry operation.
 
-The **Release** workflow starts from **Actions → Release → Run workflow**. Default input `artifact-only` does not publish.
-
 ## Build and verify the artifact
 
 ```text
@@ -24,28 +22,25 @@ Before approval, confirm that the icon is transparent and clear at 32 px, the pr
 
 ## GitHub Actions
 
-1. Run **Release** with `artifact-only` from `main`.
-2. After approval, run one of `github-release`, `vscode-marketplace`, or `open-vsx`.
-3. Run one registry at a time.
+Publish to Marketplace and Open VSX. A push to `main` runs CI. Start **Actions → Release** on `main` for an approved candidate.
 
-The Marketplace and Open VSX jobs use environments `vscode-marketplace` and `open-vsx` on branch `main`. Do not store `VSCE_PAT` or `OVSX_PAT` until the owner asks to publish. The same verified VSIX is used for either registry.
+| Input | What runs |
+| --- | --- |
+| `artifact-only` (default) | Build and test the VSIX. Download `env-roll-call-candidate` and check its SHA-256 before approval. |
+| `github-release` | After approval, use the candidate for this commit or build if none exists. Create the GitHub release once and sync the stores in the same job. |
+| `sync-stores` | Download the existing GitHub release and publish only missing versions. |
+| `verify-stores` | Compare each public VSIX with the GitHub download. No uploads. |
+| `verify-access` | Verify the same downloads and exchange the GitHub identity with each store. No uploads. |
 
-## Manual fallback
+Publishing a stable GitHub release from a draft also triggers the sync. Attach the original VSIX, its `.sha256` file and `release-artifact.json` before publishing. The `vX.Y.Z` tag must point to the candidate commit on `main`. A draft or prerelease does not publish to stores.
 
-```powershell
-pnpm run vsix
-pnpm run inspect:vsix
-```
+A matching version is a successful no-op. A different checksum, an unknown listing or a registry error fails the job. Resolve the cause before running `sync-stores`. Never move a tag or replace published files.
 
-Marketplace: upload the exact verified VSIX at [Marketplace management](https://marketplace.visualstudio.com/manage).
+### Trusted publishing
 
-Open VSX:
+Register `gvastethecreator` as the GitHub owner, `vscode-env-roll-call` as the repository, `release.yml` as the workflow and `github-release` as the environment in [Marketplace → Trusted Publishing](https://marketplace.visualstudio.com/manage/publishers/gvastethecreator). In [Open VSX → Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers), select GitHub Actions and use the same fields with namespace `gvastethecreator` and extension `env-roll-call`.
 
-```powershell
-pnpm exec ovsx publish .\env-roll-call.vsix -p $env:OVSX_PAT
-```
-
-Never place a PAT in a command, an issue, a log, or a document.
+Limit the `github-release` environment to the `main` branch and `v*.*.*` release tags. Run `verify-access` after setup. The workflow uses short-lived OIDC credentials. It needs no personal tokens.
 
 ## Rollback
 
